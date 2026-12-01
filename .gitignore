@@ -1,0 +1,23 @@
+# Build outputs
+bin/
+obj/
+App/
+Release/
+*.exe
+*.dll
+*.pdb
+*.runtimeconfig.json
+*.deps.json
+
+# User runtime data & logs
+rules.json
+settings.json
+game_profiles.json
+*.log
+
+# IDE / OS
+.vs/
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini

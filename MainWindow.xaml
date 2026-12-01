@@ -1,0 +1,797 @@
+<Window x:Class="PriorityKeeper.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="PriorityKeeper — Persistent Process Priority Manager"
+        Height="680" Width="980"
+        MinHeight="540" MinWidth="800"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BgPrimaryBrush}"
+        Foreground="{StaticResource TextPrimaryBrush}">
+
+    <Window.Resources>
+        <Style TargetType="TabItem">
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="FontSize" Value="13.5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="16,10" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabItem">
+                        <Border x:Name="Bd" Background="Transparent" BorderThickness="0,0,0,2" BorderBrush="Transparent" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="DataGrid">
+            <Setter Property="Background" Value="{StaticResource BgSecondaryBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="RowBackground" Value="{StaticResource BgSecondaryBrush}" />
+            <Setter Property="AlternatingRowBackground" Value="{StaticResource BgCardBrush}" />
+            <Setter Property="GridLinesVisibility" Value="Horizontal" />
+            <Setter Property="HorizontalGridLinesBrush" Value="#252B33" />
+            <Setter Property="HeadersVisibility" Value="Column" />
+            <Setter Property="AutoGenerateColumns" Value="False" />
+            <Setter Property="CanUserAddRows" Value="False" />
+            <Setter Property="IsReadOnly" Value="True" />
+            <Setter Property="SelectionMode" Value="Single" />
+            <Setter Property="RowHeight" Value="34" />
+            <Setter Property="FontSize" Value="13" />
+        </Style>
+
+        <Style TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="{StaticResource BgCardBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="10,8" />
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+        </Style>
+
+        <Style TargetType="DataGridCell">
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="DataGridCell">
+                        <Border Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}">
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="#1E3A5F" />
+                    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style TargetType="TextBox" x:Key="DarkTextBox">
+            <Setter Property="Background" Value="{StaticResource BgSecondaryBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="CaretBrush" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="10,7" />
+            <Setter Property="FontSize" Value="13" />
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Border Grid.Row="0" Background="{StaticResource BgSecondaryBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16,12" Margin="0,0,0,14">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Orientation="Vertical">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="PriorityKeeper" FontSize="20" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+                        <Border x:Name="AdminBadge" Margin="12,0,0,0" CornerRadius="4" Padding="8,2" VerticalAlignment="Center" Background="#1E293B">
+                            <TextBlock x:Name="AdminBadgeText" Text="Standard User" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
+                        </Border>
+                    </StackPanel>
+                    <TextBlock Text="Automatically keeps your apps at your chosen CPU priority — even after closing and reopening them."
+                               FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,0" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <CheckBox x:Name="AutoEnforceCheckBox" Content="Auto-Enforce Active"
+                              Foreground="{StaticResource TextPrimaryBrush}" FontSize="13" FontWeight="SemiBold"
+                              VerticalAlignment="Center" Margin="0,0,14,0"
+                              Checked="AutoEnforceCheckBox_Changed" Unchecked="AutoEnforceCheckBox_Changed" />
+                    <Button x:Name="RestartAdminButton" Content="Restart as Admin" Style="{StaticResource ModernButton}"
+                            Click="RestartAdminButton_Click" Margin="0,0,8,0" />
+                    <Button Content="Minimize to Tray" Style="{StaticResource ModernButton}" Click="MinimizeToTray_Click" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Main Tabs -->
+        <TabControl Grid.Row="1" Background="Transparent" BorderThickness="0">
+            <!-- Tab 1: Running Processes -->
+            <TabItem Header="Running Processes">
+                <Grid Margin="0,10,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Search & Filter -->
+                    <Grid Grid.Row="0" Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="ProcessSearchBox" Style="{StaticResource DarkTextBox}"
+                                 TextChanged="ProcessSearchBox_TextChanged"
+                                 ToolTip="Filter by process name or window title" />
+                        <TextBlock Text="Search process (e.g. chrome, game, obs)..."
+                                   IsHitTestVisible="False" Foreground="{StaticResource TextSecondaryBrush}"
+                                   VerticalAlignment="Center" Margin="12,0,0,0"
+                                   x:Name="SearchPlaceholder" />
+                        <Button Grid.Column="1" Content="Refresh List" Style="{StaticResource ModernButton}"
+                                Margin="10,0,0,0" Click="RefreshProcesses_Click" />
+                    </Grid>
+
+                    <!-- Process List -->
+                    <DataGrid x:Name="ProcessesGrid" Grid.Row="1" SelectionChanged="ProcessesGrid_SelectionChanged" PreviewTextInput="Grid_PreviewTextInput">
+                        <DataGrid.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="Set &amp; Save: RealTime" Click="ContextMenuSetPriority_Click" Tag="RealTime" />
+                                <MenuItem Header="Set &amp; Save: High" Click="ContextMenuSetPriority_Click" Tag="High" />
+                                <MenuItem Header="Set &amp; Save: Above Normal" Click="ContextMenuSetPriority_Click" Tag="AboveNormal" />
+                                <MenuItem Header="Set &amp; Save: Normal" Click="ContextMenuSetPriority_Click" Tag="Normal" />
+                                <MenuItem Header="Set &amp; Save: Below Normal" Click="ContextMenuSetPriority_Click" Tag="BelowNormal" />
+                                <MenuItem Header="Set &amp; Save: Idle" Click="ContextMenuSetPriority_Click" Tag="Idle" />
+                                <Separator />
+                                <MenuItem Header="Add to Game Profiles (Auto Game Mode)" Click="ContextMenuAddGameProfile_Click" />
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Process" Binding="{Binding DisplayName}" Width="190" />
+                            <DataGridTextColumn Header="PID" Binding="{Binding Pid}" Width="75" />
+                            <DataGridTextColumn Header="Current Priority" Binding="{Binding PriorityText}" Width="145" />
+                            <DataGridTextColumn Header="Saved Rule" Binding="{Binding RuleStatusText}" Width="145" />
+                            <DataGridTextColumn Header="RAM (MB)" Binding="{Binding MemoryMB}" Width="90" />
+                            <DataGridTextColumn Header="Window Title" Binding="{Binding WindowTitle}" Width="*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <!-- Action Bar -->
+                    <Border Grid.Row="2" Background="{StaticResource BgSecondaryBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,10,0,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="Selected:" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                <TextBlock x:Name="SelectedProcessLabel" Text="None" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,18,0" />
+                                <TextBlock Text="Priority:" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <ComboBox x:Name="ProcessPriorityCombo" Width="145" VerticalAlignment="Center" FontSize="13" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <Button Content="Apply &amp; Save Rule" Style="{StaticResource PrimaryButton}" Click="ApplyAndSaveFromProcess_Click" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- Tab 2: Saved Rules -->
+            <TabItem Header="Saved Priority Rules">
+                <Grid Margin="0,10,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Add Rule Bar -->
+                    <Border Grid.Row="0" Background="{StaticResource BgSecondaryBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <Grid Grid.Column="0">
+                                <TextBox x:Name="NewRuleProcessBox" Style="{StaticResource DarkTextBox}" TextChanged="NewRuleProcessBox_TextChanged" />
+                                <TextBlock x:Name="NewRulePlaceholder" Text="Process name (e.g. valorant.exe or chrome)"
+                                           IsHitTestVisible="False" Foreground="{StaticResource TextSecondaryBrush}"
+                                           VerticalAlignment="Center" Margin="12,0,0,0" />
+                            </Grid>
+                            <Button Grid.Column="1" Content="Browse .exe" Style="{StaticResource ModernButton}" Margin="8,0,0,0" Click="BrowseExe_Click" />
+                            <ComboBox x:Name="NewRulePriorityCombo" Grid.Column="2" Width="140" Margin="8,0,0,0" VerticalAlignment="Center" FontSize="13" />
+                            <Button Grid.Column="3" Content="Add / Update Rule" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0" Click="AddOrUpdateRule_Click" />
+                        </Grid>
+                    </Border>
+
+                    <!-- Rules Grid -->
+                    <DataGrid x:Name="RulesGrid" Grid.Row="1" IsReadOnly="False" PreviewTextInput="Grid_PreviewTextInput">
+                        <DataGrid.Columns>
+                            <DataGridCheckBoxColumn Header="Enabled" Binding="{Binding Enabled, UpdateSourceTrigger=PropertyChanged}" Width="75" />
+                            <DataGridTextColumn Header="Process" Binding="{Binding DisplayName}" Width="200" IsReadOnly="True" />
+                            <DataGridTextColumn Header="Target Priority" Binding="{Binding TargetPriority}" Width="140" IsReadOnly="True" />
+                            <DataGridTemplateColumn Header="Status" Width="135">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock VerticalAlignment="Center">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Text" Value="Waiting" />
+                                                    <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsCurrentlyRunning}" Value="True">
+                                                            <Setter Property="Text" Value="Running (Active)" />
+                                                            <Setter Property="Foreground" Value="{StaticResource SuccessBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding LastAttemptAccessDenied}" Value="True">
+                                                            <Setter Property="Text" Value="Need Admin" />
+                                                            <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="Applied Count" Binding="{Binding ApplyCount}" Width="110" IsReadOnly="True" />
+                            <DataGridTextColumn Header="Last Applied" Binding="{Binding LastApplied, StringFormat={}{0:HH:mm:ss}}" Width="*" IsReadOnly="True" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <!-- Rules Action Bar -->
+                    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+                        <Button Content="Apply All Rules Now" Style="{StaticResource ModernButton}" Margin="0,0,8,0" Click="ApplyAllRulesNow_Click" />
+                        <Button Content="Delete Selected Rule" Style="{StaticResource DangerButton}" Click="DeleteSelectedRule_Click" />
+                    </StackPanel>
+                </Grid>
+            </TabItem>
+
+            <!-- Tab 3: Game Profiles (Auto Game Mode) -->
+            <TabItem Header="Game Profiles">
+                <Grid Margin="0,10,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Game Mode Status Banner -->
+                    <Border Grid.Row="0" Background="{StaticResource BgSecondaryBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,0,0,10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock x:Name="GameModeStatusTitle" Text="Game Mode: INACTIVE (Waiting for a game)" FontSize="15" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}" />
+                                <TextBlock x:Name="GameModeStatusSub" Text="Add a game below. When it launches, PriorityKeeper will boost it and throttle background apps automatically, then restore everything when you exit."
+                                           FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Content="Restore All Now" Style="{StaticResource ModernButton}" VerticalAlignment="Center" Margin="10,0,0,0" Click="RestoreGameModeNow_Click" />
+                        </Grid>
+                    </Border>
+
+                    <!-- Add Game Profile Box -->
+                    <Border Grid.Row="1" Background="{StaticResource BgSecondaryBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,10">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <Grid Grid.Column="0">
+                                    <TextBox x:Name="NewGameProcessBox" Style="{StaticResource DarkTextBox}" TextChanged="NewGameProcessBox_TextChanged" />
+                                    <TextBlock x:Name="NewGamePlaceholder" Text="Game process (e.g. VALORANT-Win64-Shipping.exe or cs2.exe)"
+                                               IsHitTestVisible="False" Foreground="{StaticResource TextSecondaryBrush}"
+                                               VerticalAlignment="Center" Margin="12,0,0,0" />
+                                </Grid>
+                                <Button Grid.Column="1" Content="Pick Running..." Style="{StaticResource ModernButton}" Margin="8,0,0,0" Click="PickRunningGame_Click" />
+                                <Button Grid.Column="2" Content="Browse .exe" Style="{StaticResource ModernButton}" Margin="8,0,0,0" Click="BrowseGameExe_Click" />
+                                <ComboBox x:Name="NewGamePriorityCombo" Grid.Column="3" Width="125" Margin="8,0,0,0" VerticalAlignment="Center" FontSize="13" />
+                                <Button Grid.Column="4" Content="Add Game Profile" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0" Click="AddGameProfile_Click" />
+                            </Grid>
+
+                            <WrapPanel Margin="0,10,0,0">
+                                <CheckBox x:Name="GpThrottleBrowsersCheck" Content="Throttle Browsers (Chrome, Edge, Brave, Firefox)" IsChecked="True" Foreground="{StaticResource TextPrimaryBrush}" FontSize="12.5" Margin="0,0,16,4" />
+                                <CheckBox x:Name="GpThrottleUpdatersCheck" Content="Throttle Launchers &amp; Updaters (Steam, Epic, Torrents, OneDrive)" IsChecked="True" Foreground="{StaticResource TextPrimaryBrush}" FontSize="12.5" Margin="0,0,16,4" />
+                                <CheckBox x:Name="GpThrottleHeavyCheck" Content="Throttle ANY heavy background app (>= 6% CPU)" IsChecked="True" Foreground="{StaticResource TextPrimaryBrush}" FontSize="12.5" Margin="0,0,16,4" />
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="Background priority:" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12.5" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                    <ComboBox x:Name="GpThrottleTargetCombo" Width="115" FontSize="12" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Bottom Split: Saved Game Profiles & Currently Throttled Apps -->
+                    <Grid Grid.Row="2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.1*" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Grid Grid.Column="0">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="Saved Game Profiles" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" Margin="2,0,0,6" />
+                            <DataGrid x:Name="GameProfilesGrid" Grid.Row="1" IsReadOnly="False" PreviewTextInput="Grid_PreviewTextInput">
+                                <DataGrid.Columns>
+                                    <DataGridCheckBoxColumn Header="Enabled" Binding="{Binding Enabled, UpdateSourceTrigger=PropertyChanged}" Width="65" />
+                                    <DataGridTextColumn Header="Game" Binding="{Binding DisplayName}" Width="*" IsReadOnly="True" />
+                                    <DataGridTextColumn Header="Boost To" Binding="{Binding GamePriority}" Width="90" IsReadOnly="True" />
+                                    <DataGridTemplateColumn Header="Status" Width="100">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock VerticalAlignment="Center">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Text" Value="Waiting" />
+                                                            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsRunning}" Value="True">
+                                                                    <Setter Property="Text" Value="Playing" />
+                                                                    <Setter Property="Foreground" Value="{StaticResource SuccessBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                            <Button Grid.Row="2" Content="Delete Selected Profile" Style="{StaticResource DangerButton}" HorizontalAlignment="Right" Margin="0,8,0,0" Click="DeleteGameProfile_Click" />
+                        </Grid>
+
+                        <Grid Grid.Column="2">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="Currently Throttled Apps (Auto-Restored on Exit)" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" Margin="2,0,0,6" />
+                            <DataGrid x:Name="ThrottledAppsGrid" Grid.Row="1">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="App" Binding="{Binding DisplayName}" Width="*" />
+                                    <DataGridTextColumn Header="Reason" Binding="{Binding Reason}" Width="110" />
+                                    <DataGridTextColumn Header="Was" Binding="{Binding OriginalPriority}" Width="75" />
+                                    <DataGridTextColumn Header="Now" Binding="{Binding CurrentThrottledPriority}" Width="95" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+                    </Grid>
+                </Grid>
+            </TabItem>
+
+            <!-- Tab 4: FPS Drop Doctor -->
+            <TabItem Header="FPS Drop Doctor">
+                <Grid Margin="0,10,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Live System Health Cards -->
+                    <Grid Grid.Row="0" Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="0" Background="{StaticResource BgSecondaryBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="14,10">
+                            <StackPanel>
+                                <TextBlock Text="CPU Load" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                                <TextBlock x:Name="DoctorCpuText" Text="0%" FontSize="22" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,2,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Column="2" Background="{StaticResource BgSecondaryBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="14,10">
+                            <StackPanel>
+                                <TextBlock Text="RAM Usage" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                                <TextBlock x:Name="DoctorRamText" Text="0%" FontSize="22" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,2,0,0" />
+                                <TextBlock x:Name="DoctorRamSubText" Text="-" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Column="4" Background="{StaticResource BgSecondaryBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="14,10">
+                            <StackPanel>
+                                <TextBlock Text="Windows Power Plan" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                                <TextBlock x:Name="DoctorPowerPlanText" Text="Checking..." FontSize="16" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <!-- Controls & Issues -->
+                    <Border Grid.Row="1" Background="{StaticResource BgSecondaryBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,10">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <Grid Grid.Row="0" Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <CheckBox x:Name="AutoOptimizeCheck" Content="Auto-Optimize While Gaming (auto-throttle background CPU spikes &amp; free RAM)"
+                                          Foreground="{StaticResource TextPrimaryBrush}" FontSize="13" FontWeight="SemiBold"
+                                          VerticalAlignment="Center"
+                                          Checked="AutoOptimizeCheck_Changed" Unchecked="AutoOptimizeCheck_Changed" />
+                                <Button Grid.Column="1" Content="Diagnose &amp; Fix All Now" Style="{StaticResource PrimaryButton}" Click="FixAllFpsIssues_Click" />
+                            </Grid>
+
+                            <ItemsControl x:Name="IssuesListControl" Grid.Row="1">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{StaticResource BgCardBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="10,7" Margin="0,3,0,0">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="13">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="{StaticResource SuccessBrush}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Severity}" Value="Warning">
+                                                                    <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding Severity}" Value="Critical">
+                                                                    <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                                <TextBlock Text="{Binding Details}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Grid>
+                    </Border>
+
+                    <!-- Bottom Split: Top Processes & Spike Log -->
+                    <Grid Grid.Row="2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.2*" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Grid Grid.Column="0">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="Top CPU / RAM Processes" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" Margin="2,0,0,6" />
+                            <DataGrid x:Name="TopHogsGrid" Grid.Row="1">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Process" Binding="{Binding DisplayName}" Width="*" />
+                                    <DataGridTextColumn Header="CPU %" Binding="{Binding CpuPercent}" Width="70" />
+                                    <DataGridTextColumn Header="RAM (MB)" Binding="{Binding MemoryMB}" Width="85" />
+                                    <DataGridTextColumn Header="Priority" Binding="{Binding Priority}" Width="95" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+
+                        <Grid Grid.Column="2">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="Spike / Drop History (While Gaming)" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" Margin="2,0,0,6" />
+                            <DataGrid x:Name="SpikeHistoryGrid" Grid.Row="1">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Time" Binding="{Binding Timestamp, StringFormat={}{0:HH:mm:ss}}" Width="70" />
+                                    <DataGridTextColumn Header="Cause" Binding="{Binding Culprit}" Width="*" />
+                                    <DataGridTextColumn Header="Action" Binding="{Binding ActionTaken}" Width="125" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+                    </Grid>
+                </Grid>
+            </TabItem>
+
+            <!-- Tab 4: Ping & Packet Loss -->
+            <TabItem Header="Ping &amp; Packet Loss">
+                <Grid Margin="0,10,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Live Network Cards -->
+                    <Grid Grid.Row="0" Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="0" Background="{StaticResource BgSecondaryBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12,10">
+                            <StackPanel>
+                                <TextBlock Text="Current Ping" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                                <TextBlock x:Name="NetPingText" Text="- ms" FontSize="20" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,2,0,0" />
+                                <TextBlock x:Name="NetJitterText" Text="Avg: - | Jitter: -" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Column="2" Background="{StaticResource BgSecondaryBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12,10">
+                            <StackPanel>
+                                <TextBlock Text="Packet Loss" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                                <TextBlock x:Name="NetLossText" Text="0%" FontSize="20" FontWeight="Bold" Foreground="{StaticResource SuccessBrush}" Margin="0,2,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Column="4" Background="{StaticResource BgSecondaryBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12,10">
+                            <StackPanel>
+                                <TextBlock Text="Bandwidth (DL / UL)" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                                <TextBlock x:Name="NetSpeedText" Text="0 / 0 Mbps" FontSize="16" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Column="6" Background="{StaticResource BgSecondaryBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12,10">
+                            <StackPanel>
+                                <TextBlock Text="Connection" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                                <TextBlock x:Name="NetConnTypeText" Text="Checking..." FontSize="14" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <!-- Controls & Issues -->
+                    <Border Grid.Row="1" Background="{StaticResource BgSecondaryBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,10">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <Grid Grid.Row="0" Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="140" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <TextBlock Text="Ping Target:" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,8,0" />
+                                <TextBox x:Name="PingTargetBox" Grid.Column="1" Text="1.1.1.1" Style="{StaticResource DarkTextBox}" Padding="8,5" TextChanged="PingTargetBox_TextChanged" />
+                                <CheckBox x:Name="SetCloudflareDnsCheck" Grid.Column="2" Content="Also set fast DNS (1.1.1.1) on Fix (Admin)"
+                                          Foreground="{StaticResource TextPrimaryBrush}" FontSize="12.5" VerticalAlignment="Center" Margin="14,0,0,0" />
+                                <Button Grid.Column="4" Content="Flush DNS &amp; Optimize Network" Style="{StaticResource PrimaryButton}" Click="FixNetwork_Click" />
+                            </Grid>
+
+                            <ItemsControl x:Name="NetIssuesListControl" Grid.Row="1">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{StaticResource BgCardBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="10,7" Margin="0,3,0,0">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="13">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="{StaticResource SuccessBrush}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Severity}" Value="Warning">
+                                                                    <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding Severity}" Value="Critical">
+                                                                    <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                                <TextBlock Text="{Binding Details}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Grid>
+                    </Border>
+
+                    <!-- Bottom Split: Active Network Apps & Ping Spike Log -->
+                    <Grid Grid.Row="2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.15*" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Grid Grid.Column="0">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="Apps Using Network (Active Connections)" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" Margin="2,0,0,6" />
+                            <DataGrid x:Name="NetAppsGrid" Grid.Row="1">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Process" Binding="{Binding DisplayName}" Width="*" />
+                                    <DataGridTextColumn Header="Connections" Binding="{Binding ActiveConnections}" Width="95" />
+                                    <DataGridTextColumn Header="Status" Binding="{Binding Note}" Width="145" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+
+                        <Grid Grid.Column="2">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="Ping &amp; Packet Loss Log" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" Margin="2,0,0,6" />
+                            <DataGrid x:Name="NetSpikeHistoryGrid" Grid.Row="1">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Time" Binding="{Binding Timestamp, StringFormat={}{0:HH:mm:ss}}" Width="70" />
+                                    <DataGridTextColumn Header="Event" Binding="{Binding EventType}" Width="95" />
+                                    <DataGridTextColumn Header="Details" Binding="{Binding Details}" Width="*" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+                    </Grid>
+                </Grid>
+            </TabItem>
+
+            <!-- Tab 6: Gaming & Stretched -->
+            <TabItem Header="Gaming &amp; Stretched">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,10,0,0">
+                    <StackPanel>
+                        <!-- True Stretched Section -->
+                        <Border Background="{StaticResource BgSecondaryBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,12">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="True Stretched Resolution (4:3 / Custom)" FontSize="16" FontWeight="SemiBold" />
+                                        <TextBlock x:Name="CurrentResText" Text="Current: Checking..." FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,3,0,0" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Content="Apply Stretched Now" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Click="ApplyStretchedNow_Click" />
+                                        <Button Content="Restore Original" Style="{StaticResource ModernButton}" Click="RestoreOriginalRes_Click" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="260" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="80" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="80" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Preset:" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,8,0" />
+                                    <ComboBox x:Name="ResolutionPresetCombo" Grid.Column="1" FontSize="13" SelectionChanged="ResolutionPresetCombo_SelectionChanged" />
+                                    <TextBlock Grid.Column="2" Text="Custom W:" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}" Margin="14,0,6,0" />
+                                    <TextBox x:Name="CustomResWidthBox" Grid.Column="3" Style="{StaticResource DarkTextBox}" Padding="8,5" Text="1440" />
+                                    <TextBlock Grid.Column="4" Text="H:" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}" Margin="10,0,6,0" />
+                                    <TextBox x:Name="CustomResHeightBox" Grid.Column="5" Style="{StaticResource DarkTextBox}" Padding="8,5" Text="1080" />
+                                </Grid>
+
+                                <CheckBox x:Name="AutoStretchedCheck" Content="Auto-switch to True Stretched when Game Mode starts (and restore original resolution when game closes)"
+                                          Foreground="{StaticResource TextPrimaryBrush}" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,8"
+                                          Checked="GamingDisplaySettings_Changed" Unchecked="GamingDisplaySettings_Changed" />
+
+                                <TextBlock Text="Tip: To stretch without black bars, set Scaling Mode to 'Full-screen' (NVIDIA Control Panel -> Adjust desktop size and position) or 'Full panel' (AMD Adrenalin)."
+                                           FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Windows Gaming Optimizations -->
+                        <Border Background="{StaticResource BgSecondaryBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
+                            <StackPanel>
+                                <TextBlock Text="Windows Gaming &amp; Input Lag Optimizations" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,12" />
+
+                                <CheckBox x:Name="HighTimerResCheck" Content="Enable 0.5ms High Timer Resolution during Game Mode (smoother frame pacing &amp; lower input lag)"
+                                          Foreground="{StaticResource TextPrimaryBrush}" FontSize="13" Margin="0,0,0,10"
+                                          Checked="GamingDisplaySettings_Changed" Unchecked="GamingDisplaySettings_Changed" />
+
+                                <CheckBox x:Name="TweakMouseAccelCheck" Content="Disable Mouse Acceleration (1:1 Raw Pointer Precision)" IsChecked="True"
+                                          Foreground="{StaticResource TextPrimaryBrush}" FontSize="13" Margin="0,0,0,10" />
+
+                                <CheckBox x:Name="TweakGameDvrCheck" Content="Disable Game DVR / Background Recording &amp; Enable Windows Game Mode" IsChecked="True"
+                                          Foreground="{StaticResource TextPrimaryBrush}" FontSize="13" Margin="0,0,0,10" />
+
+                                <CheckBox x:Name="TweakSystemSchedCheck" Content="Optimize Win32PrioritySeparation (0x26), GPU Task Priority &amp; Hardware GPU Scheduling (Admin)" IsChecked="True"
+                                          Foreground="{StaticResource TextPrimaryBrush}" FontSize="13" Margin="0,0,0,14" />
+
+                                <Button Content="Apply All Gaming Optimizations Now" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Click="ApplyGamingTweaks_Click" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- Tab 7: Settings -->
+            <TabItem Header="Settings">
+                <Border Background="{StaticResource BgSecondaryBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="20" Margin="0,10,0,0" VerticalAlignment="Top">
+                    <StackPanel>
+                        <TextBlock Text="Startup &amp; Background Behavior" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,14" />
+
+                        <CheckBox x:Name="StartWithWindowsCheck" Content="Start PriorityKeeper automatically when Windows starts"
+                                  Foreground="{StaticResource TextPrimaryBrush}" FontSize="13.5" Margin="0,0,0,10"
+                                  Checked="SettingsChanged" Unchecked="SettingsChanged" />
+
+                        <CheckBox x:Name="StartMinimizedCheck" Content="Start minimized in the System Tray"
+                                  Foreground="{StaticResource TextPrimaryBrush}" FontSize="13.5" Margin="0,0,0,10"
+                                  Checked="SettingsChanged" Unchecked="SettingsChanged" />
+
+                        <CheckBox x:Name="MinimizeOnCloseCheck" Content="Minimize to System Tray instead of closing when clicking X"
+                                  Foreground="{StaticResource TextPrimaryBrush}" FontSize="13.5" Margin="0,0,0,16"
+                                  Checked="SettingsChanged" Unchecked="SettingsChanged" />
+
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,18">
+                            <TextBlock Text="Background check interval:" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,10,0" FontSize="13.5" />
+                            <ComboBox x:Name="IntervalCombo" Width="150" SelectionChanged="IntervalCombo_SelectionChanged" FontSize="13" />
+                        </StackPanel>
+
+                        <Border Background="{StaticResource BgCardBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="12">
+                            <StackPanel>
+                                <TextBlock Text="Tips:" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4" />
+                                <TextBlock Text="• Rules and settings are saved locally in D:\Piorty App (rules.json &amp; settings.json)." TextWrapping="Wrap" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12.5" />
+                                <TextBlock Text="• Some games, anti-cheat software, or system apps require Administrator privileges to change their priority. Use 'Restart as Admin' in the top bar if you see 'Protected (Need Admin)'." TextWrapping="Wrap" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12.5" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </TabItem>
+        </TabControl>
+
+        <!-- Footer Status Bar -->
+        <TextBlock x:Name="StatusText" Grid.Row="2" Text="Ready. Background monitor active."
+                   Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="2,10,0,0" />
+    </Grid>
+</Window>
