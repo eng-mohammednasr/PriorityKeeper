@@ -8,6 +8,8 @@ RequestExecutionLevel admin
 SetCompressor /SOLID lzma
 
 !define MUI_ABORTWARNING
+!define MUI_ICON "app.ico"
+!define MUI_UNICON "app.ico"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\PriorityKeeper.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Launch PriorityKeeper"
 
